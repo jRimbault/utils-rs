@@ -5,4 +5,4 @@ edition = "2024"
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
-walkdir = "2.5.0"
+walkdir = "3.0.0"
