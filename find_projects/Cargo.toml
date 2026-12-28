@@ -3,6 +3,13 @@ name = "find_projects"
 version = "0.1.0"
 edition = "2024"
 
+# Git is always detected. Each extra VCS costs one more `stat` per visited
+# directory, so support for them is opt-in.
+[features]
+default = []
+hg = []
+jj = []
+
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 walkdir = "3.0.0"

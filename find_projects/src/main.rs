@@ -1,4 +1,5 @@
-//! Recursively finds Git/Mercurial/Jujutsu repositories beneath a given path.
+//! Recursively finds Git repositories beneath a given path.
+//! Mercurial and Jujutsu are supported through the `hg` and `jj` cargo features.
 //! Designed for speed in interactive pipelines like: cd $(find_projects | fzf)
 //!
 //! Performance characteristics:
@@ -12,7 +13,7 @@ use std::{
 };
 use walkdir::{DirEntry, WalkDir};
 
-/// Recursively list Git / Mercurial repositories beneath PATH (defaults to CWD)
+/// Recursively list repositories beneath PATH (defaults to CWD)
 #[derive(Parser)]
 struct Args {
     /// Base directory to start the search
@@ -59,7 +60,9 @@ fn is_repo_root(dir: &DirEntry) -> bool {
     // In linked worktrees and submodules `.git` is a file pointing at the real
     // git directory, so accept any kind of entry. Missing them would both hide
     // the checkout and make the walk descend through all of its contents.
-    path.join(".git").exists() || path.join(".hg").is_dir() || path.join(".jj").is_dir()
+    path.join(".git").exists()
+        || (cfg!(feature = "hg") && path.join(".hg").is_dir())
+        || (cfg!(feature = "jj") && path.join(".jj").is_dir())
 }
 
 #[cfg(test)]
@@ -85,6 +88,25 @@ mod tests {
         assert_eq!(
             find_repos(root),
             [PathBuf::from("clone"), PathBuf::from("worktree")]
+        );
+    }
+
+    #[test]
+    fn detects_other_vcs_only_when_their_feature_is_enabled() {
+        let base = tempfile::tempdir().unwrap();
+        let root = base.path();
+        fs::create_dir_all(root.join("mercurial/.hg")).unwrap();
+        fs::create_dir_all(root.join("jujutsu/.jj")).unwrap();
+
+        let found = find_repos(root);
+
+        assert_eq!(
+            found.contains(&PathBuf::from("mercurial")),
+            cfg!(feature = "hg")
+        );
+        assert_eq!(
+            found.contains(&PathBuf::from("jujutsu")),
+            cfg!(feature = "jj")
         );
     }
 }
