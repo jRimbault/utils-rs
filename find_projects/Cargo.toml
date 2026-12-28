@@ -6,3 +6,6 @@ edition = "2024"
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 walkdir = "3.0.0"
+
+[dev-dependencies]
+tempfile = "3.27.0"
